@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { connectToEngine } from "./engine";
+import { connectToEngine, reasonOf } from "./engine";
+import { useRoute } from "./route";
+import { AddDocument } from "./screens/AddDocument";
+import { DocumentView } from "./screens/DocumentView";
+import { Library } from "./screens/Library";
 
 type EngineState =
   | { name: "starting" }
@@ -15,7 +19,7 @@ export function App() {
       const { version } = await connectToEngine(restart);
       setEngine({ name: "connected", version });
     } catch (error) {
-      setEngine({ name: "failed", reason: error instanceof Error ? error.message : String(error) });
+      setEngine({ name: "failed", reason: reasonOf(error) });
     }
   }, []);
 
@@ -27,16 +31,16 @@ export function App() {
     <main>
       <h1>Meyzra</h1>
       <section className={`engine engine-${engine.name}`} aria-live="polite">
-        {engine.name === "starting" && <h2>Starting the engine…</h2>}
+        {engine.name === "starting" && <p className="state">Starting the engine…</p>}
         {engine.name === "connected" && (
           <>
-            <h2>Engine connected</h2>
+            <p className="state">Engine connected</p>
             <p>Version {engine.version}</p>
           </>
         )}
         {engine.name === "failed" && (
           <>
-            <h2>The engine didn't start</h2>
+            <p className="state">The engine didn't start</p>
             <p>{engine.reason}</p>
             <button type="button" onClick={() => void connect(true)}>
               Try again
@@ -44,6 +48,15 @@ export function App() {
           </>
         )}
       </section>
+      {engine.name === "connected" && <Screen />}
     </main>
   );
+}
+
+function Screen() {
+  const route = useRoute();
+  // The keys make each document and each form start afresh, instead of reusing the last one.
+  if (route.screen === "add") return <AddDocument key={route.kind} kind={route.kind} />;
+  if (route.screen === "document") return <DocumentView key={route.id} id={route.id} />;
+  return <Library />;
 }
