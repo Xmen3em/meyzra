@@ -59,7 +59,7 @@ class Engine:
         )
 
     def process_tree(self) -> list[psutil.Process]:
-        """The launched process and its children: a single-file build runs as two processes."""
+        """The launched process and its children: a virtual environment's Python starts a second."""
         launched = psutil.Process(self.process.pid)
         return [launched, *launched.children(recursive=True)]
 

@@ -1,23 +1,12 @@
-# PyInstaller build of the engine. Set MEYZRA_ENGINE_LAYOUT to "onefile" or "folder".
-# docs/adr/ records why the shipped layout was chosen.
-import os
-
-layout = os.environ.get("MEYZRA_ENGINE_LAYOUT", "onefile")
-if layout not in ("onefile", "folder"):
-    raise SystemExit(f"MEYZRA_ENGINE_LAYOUT must be 'onefile' or 'folder', not {layout!r}")
-single_file = layout == "onefile"
-
+# PyInstaller build of the engine, as a folder. docs/adr/0001 explains why it isn't a single file.
 analysis = Analysis(["src/meyzra_engine/__main__.py"], pathex=["src"])
-archive = PYZ(analysis.pure)
 engine = EXE(
-    archive,
+    PYZ(analysis.pure),
     analysis.scripts,
-    *([analysis.binaries, analysis.datas] if single_file else []),
-    exclude_binaries=not single_file,
+    exclude_binaries=True,
     name="meyzra-engine",
     # The shell hides the console window. A windowed build would have no stderr to report errors on.
     console=True,
     upx=False,
 )
-if not single_file:
-    COLLECT(engine, analysis.binaries, analysis.datas, name="meyzra-engine", upx=False)
+COLLECT(engine, analysis.binaries, analysis.datas, name="meyzra-engine", upx=False)

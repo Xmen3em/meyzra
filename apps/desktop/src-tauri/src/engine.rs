@@ -11,7 +11,7 @@ use std::sync::{Mutex, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 const START_TIMEOUT: Duration = Duration::from_secs(30);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -39,6 +39,7 @@ struct Engine {
 /// Returns the running engine, starting one if needed. `restart` replaces a running engine.
 #[tauri::command(async)]
 pub fn connect_engine(
+    app: AppHandle,
     restart: bool,
     slot: State<'_, EngineSlot>,
 ) -> Result<EngineConnection, String> {
@@ -49,15 +50,18 @@ pub fn connect_engine(
         }
         engine.stop();
     }
-    let engine = Engine::start(Command::new(engine_path()?))?;
+    let engine = Engine::start(Command::new(engine_path(&app)?))?;
     Ok(slot.insert(engine).connection.clone())
 }
 
-/// The installer puts the engine next to the app.
-fn engine_path() -> Result<PathBuf, String> {
-    let app = std::env::current_exe()
+/// The installer puts the engine in its own folder among the app's resources.
+fn engine_path(app: &AppHandle) -> Result<PathBuf, String> {
+    let resources = app
+        .path()
+        .resource_dir()
         .map_err(|error| format!("Meyzra couldn't find its own folder: {error}"))?;
-    Ok(app.with_file_name(format!("meyzra-engine{}", std::env::consts::EXE_SUFFIX)))
+    let file = format!("meyzra-engine{}", std::env::consts::EXE_SUFFIX);
+    Ok(resources.join("engine").join(file))
 }
 
 impl Engine {
@@ -120,19 +124,7 @@ impl Engine {
         matches!(self.process.try_wait(), Ok(None))
     }
 
-    /// Stops the engine and any process it started. In a single-file build the process we started
-    /// is only PyInstaller's bootloader, and killing that alone would leave the real engine.
     fn stop(&mut self) {
-        #[cfg(windows)]
-        {
-            let mut taskkill = Command::new("taskkill");
-            taskkill
-                .args(["/F", "/T", "/PID", &self.process.id().to_string()])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null());
-            hide_console(&mut taskkill);
-            let _ = taskkill.status();
-        }
         let _ = self.process.kill();
         let _ = self.process.wait();
     }

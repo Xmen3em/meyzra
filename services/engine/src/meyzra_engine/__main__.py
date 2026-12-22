@@ -67,9 +67,9 @@ def _listen_on_loopback(port: int) -> socket.socket:
 def _exit_with_app(app: psutil.Process) -> None:
     """Ends the engine as soon as the app is gone, however the app ended.
 
-    This watches the app itself, not the parent process. In a single-file build the parent is
-    PyInstaller's bootloader, which outlives the app. Nobody is left to wait for an answer, so
-    running requests are cut off.
+    This watches the app itself, not the parent process, because a launcher in between (such as
+    uv or a virtual environment's Python) outlives the app. Nobody is left to wait for an answer,
+    so running requests are cut off.
     """
     try:
         app.wait()
