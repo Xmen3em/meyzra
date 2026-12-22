@@ -9,15 +9,20 @@ import secrets
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
+from pathlib import Path
 
 import httpx
 import psutil
 import pytest
 
 START_TIMEOUT_SECONDS = 30
+
+# Every engine gets its own folder in here, so that no test touches real documents.
+DATA_FOLDERS = tempfile.TemporaryDirectory(prefix="meyzra-tests-", ignore_cleanup_errors=True)
 
 
 def engine_command() -> list[str]:
@@ -38,6 +43,7 @@ def engine_environment(**overrides: str | None) -> dict[str, str]:
         "MEYZRA_ENGINE_TOKEN": secrets.token_hex(32),
         "MEYZRA_ENGINE_PORT": str(free_port()),
         "MEYZRA_APP_PID": str(os.getpid()),
+        "MEYZRA_DATA_FOLDER": str(Path(DATA_FOLDERS.name) / secrets.token_hex(8)),
         **overrides,
     }
     return {name: value for name, value in values.items() if value is not None}
@@ -77,8 +83,10 @@ class Engine:
 
 
 @contextlib.contextmanager
-def running_engine(app_pid: int | None = None) -> Iterator[Engine]:
+def running_engine(app_pid: int | None = None, data_folder: Path | None = None) -> Iterator[Engine]:
     environment = engine_environment(MEYZRA_APP_PID=str(app_pid or os.getpid()))
+    if data_folder:
+        environment["MEYZRA_DATA_FOLDER"] = str(data_folder)
     engine = Engine(
         process=subprocess.Popen(engine_command(), env=environment),
         port=int(environment["MEYZRA_ENGINE_PORT"]),
@@ -99,3 +107,19 @@ def running_engine(app_pid: int | None = None) -> Iterator[Engine]:
 def engine() -> Iterator[Engine]:
     with running_engine() as started:
         yield started
+
+
+@pytest.fixture(scope="module")
+def client(engine: Engine) -> Iterator[httpx.Client]:
+    with engine.client() as client:
+        yield client
+
+
+def paste(client: httpx.Client, text: str, kind: str = "cv", **fields: str) -> dict:
+    response = client.post("/documents", json={"kind": kind, "text": text, **fields})
+    assert response.status_code == 201, response.text
+    return response.json()
+
+
+def texts(document: dict) -> list[str]:
+    return [line["text"] for line in document["lines"]]
