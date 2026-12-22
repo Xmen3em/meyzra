@@ -1,0 +1,35 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# User data: never commit real CVs, job descriptions or analyses
+*.sqlite
+*.sqlite-*
+*.db
+user_data/
+fixtures/private/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+*.egg-info/
+
+# Node
+node_modules/
+*.log
+
+# Rust and Tauri
+target/
+apps/desktop/src-tauri/binaries/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
