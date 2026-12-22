@@ -7,12 +7,12 @@ edition = "2021"
 publish = false
 
 [build-dependencies]
-tauri-build = "2"
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
 getrandom = "0.3"
 serde = { version = "1", features = ["derive"] }
-tauri = "2"
+tauri = { version = "2", features = [] }
 # The interface only makes plain HTTP requests to the loopback address, so TLS, cookies and
 # HTTP/2 stay out.
 tauri-plugin-http = { version = "2", default-features = false }

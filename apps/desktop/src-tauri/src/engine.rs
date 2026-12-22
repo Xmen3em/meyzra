@@ -80,7 +80,9 @@ impl Engine {
         hide_console(&mut command);
 
         let mut process = command.spawn().map_err(|error| {
+            // Tauri gives Windows paths with a `\\?\` prefix, which means nothing to a reader.
             let program = command.get_program().to_string_lossy();
+            let program = program.trim_start_matches(r"\\?\");
             format!("The engine at {program} couldn't be started: {error}")
         })?;
         let last_message = process.stderr.take().map(read_last_line);
@@ -178,9 +180,12 @@ mod tests {
 
     #[test]
     fn a_missing_engine_file_is_named_in_the_error() {
-        let error = start_error(Command::new("no-such-engine.exe"));
+        let error = start_error(Command::new(r"\\?\C:\no-such-engine.exe"));
 
-        assert!(error.contains("no-such-engine.exe"), "{error}");
+        assert!(
+            error.starts_with(r"The engine at C:\no-such-engine.exe couldn't be started"),
+            "{error}"
+        );
     }
 
     #[test]
