@@ -46,7 +46,7 @@ The app runs a packaged copy of the engine. After you change the engine, run `np
 
 ## Check your change
 
-Every pull request runs these checks on Windows, macOS and Linux. Run the ones for the part you changed.
+Every pull request runs these checks. The engine and shell checks run on Windows, macOS and Linux. Run the ones for the part you changed.
 
 The engine, from `services/engine`:
 

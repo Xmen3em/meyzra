@@ -45,6 +45,7 @@ jobs:
           path: installers
           merge-multiple: true
       - name: Write the checksums
+        shell: bash # Unlike the default, this also fails when a command before a pipe fails.
         working-directory: installers
         run: |
           for kind in '*-setup.exe' '*_aarch64.dmg' '*_x64.dmg' '*.deb' '*.rpm'; do

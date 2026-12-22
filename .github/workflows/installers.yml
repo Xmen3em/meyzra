@@ -71,6 +71,7 @@ jobs:
           echo "ENGINE=$app/Contents/Resources/engine/meyzra-engine" >> "$GITHUB_ENV"
       - name: Install on Linux
         if: runner.os == 'Linux'
+        shell: bash
         run: |
           sudo apt-get install --yes xvfb rpm2cpio cpio ./installers/*.deb
           echo "APP=/usr/bin/meyzra" >> "$GITHUB_ENV"
