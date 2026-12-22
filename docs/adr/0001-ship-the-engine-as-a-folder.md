@@ -26,7 +26,7 @@ Engine 0.1.0, Python 3.12.13, PyInstaller 6.22.3, in Windows Sandbox on an i7-11
 
 - Cold start runs from launching the process to the first authorized reply from `/health`. The two cold-start rows come from 8 runs of each build, taken alternately.
 - The single-file figure for the installed app is from before the engine began watching the app ahead of its slow imports. That fix helped both builds, but the 4.7 s result came after it.
-- The Defender scan covered both engines and the final installer, with signatures 1.467.125.0.
+- The Defender scan covered both engines and the final installer, with signatures 1.467.123.0 and 1.467.125.0. The single file scanned was the build from before that same fix.
 
 ## Not measured
 
