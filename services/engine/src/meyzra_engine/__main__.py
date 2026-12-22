@@ -4,19 +4,12 @@ import os
 import socket
 import sys
 import threading
-import time
 from dataclasses import dataclass
 
 import psutil
-import uvicorn
-
-from meyzra_engine.api import create_api
 
 LOOPBACK = "127.0.0.1"
 HIGHEST_PORT = 65535
-# The engine has 3 seconds to exit after the app is gone. Whatever is still running by this
-# point is cut off.
-SHUTDOWN_GRACE_SECONDS = 1.5
 
 
 class StartError(Exception):
@@ -71,28 +64,32 @@ def _listen_on_loopback(port: int) -> socket.socket:
     return listener
 
 
-def _exit_with_app(app: psutil.Process, server: uvicorn.Server) -> None:
-    """Watches the app itself, not the parent process.
+def _exit_with_app(app: psutil.Process) -> None:
+    """Ends the engine as soon as the app is gone, however the app ended.
 
-    In a single-file build the parent is PyInstaller's bootloader, which outlives the app.
+    This watches the app itself, not the parent process. In a single-file build the parent is
+    PyInstaller's bootloader, which outlives the app. Nobody is left to wait for an answer, so
+    running requests are cut off.
     """
     try:
         app.wait()
     finally:
-        server.should_exit = True
-        time.sleep(SHUTDOWN_GRACE_SECONDS)
-        os._exit(1)
+        os._exit(0)
 
 
 def run() -> None:
     settings = Settings.take_from_environment()
     app = _find_app(settings.app_pid)
+    threading.Thread(target=_exit_with_app, args=(app,), daemon=True).start()
+
+    # Imported here because it takes over a second, and the app can be closed during that time.
+    import uvicorn
+
+    from meyzra_engine.api import create_api
+
     listener = _listen_on_loopback(settings.port)
-    server = uvicorn.Server(
-        uvicorn.Config(create_api(settings.token), log_level="warning", access_log=False)
-    )
-    threading.Thread(target=_exit_with_app, args=(app, server), daemon=True).start()
-    server.run(sockets=[listener])
+    config = uvicorn.Config(create_api(settings.token), log_level="warning", access_log=False)
+    uvicorn.Server(config).run(sockets=[listener])
 
 
 def main() -> None:
