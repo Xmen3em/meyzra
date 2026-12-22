@@ -163,6 +163,20 @@ test("a pasted link is sent to the engine as text and never opened", async () =>
   ]);
 });
 
+test.each(["Add a CV", "Add a job description"])(
+  "%s: the window isn't allowed to remember what was typed",
+  async (link) => {
+    await openScreen(link);
+    await screen.findByLabelText("Name (optional)");
+
+    // Otherwise WebView2 saves the text in its own database, where deleting doesn't reach it.
+    expect(document.querySelector("form")?.getAttribute("autocomplete")).toBe("off");
+    for (const field of document.querySelectorAll("textarea, input[type=text]")) {
+      expect(field.getAttribute("autocomplete")).toBe("off");
+    }
+  },
+);
+
 function chooseFile(content: BlobPart, name: string) {
   fireEvent.change(screen.getByLabelText("PDF or Word file"), {
     target: { files: [new File([content], name)] },

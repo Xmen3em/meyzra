@@ -46,7 +46,9 @@ export function AddDocument({ kind }: { kind: Kind }) {
           <input id="file" type="file" accept=".pdf,.docx" disabled={isAdding} onChange={addFile} />
         </section>
       )}
-      <form className="panel" onSubmit={addText}>
+      {/* Without autoComplete="off", WebView2 keeps its own copy of the text, which outlives a
+          deleted document. */}
+      <form className="panel" autoComplete="off" onSubmit={addText}>
         <label htmlFor="text">{TEXT_LABELS[kind]}</label>
         <p className="muted" id="text-hint">
           {kind === "cv"
@@ -56,6 +58,7 @@ export function AddDocument({ kind }: { kind: Kind }) {
         <textarea
           id="text"
           aria-describedby="text-hint"
+          autoComplete="off"
           rows={12}
           required
           value={text}
