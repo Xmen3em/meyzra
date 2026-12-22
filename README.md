@@ -2,7 +2,7 @@
 
 A free, open-source desktop app that shows job seekers what their own CV proves for a specific job.
 
-> **Status: planning.** There is nothing to download yet. This page describes what v0.1 is meant to do.
+> **Status: early development.** There is nothing to download yet. This page describes what v0.1 is meant to do.
 
 ## What it will do
 
