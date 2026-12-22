@@ -47,7 +47,7 @@ npm run build:engine
 npx tauri build
 ```
 
-The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`. `npx tauri dev` also uses the packaged engine, so run `npm run build:engine` again after changing engine code.
+The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`.
 
 Windows' Smart App Control blocks parts of this build, because freshly built programs are unsigned. If it is on, build inside [Windows Sandbox](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/) or on another machine.
 
