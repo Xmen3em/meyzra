@@ -111,7 +111,8 @@ a {
 }
 
 .lines {
-  padding-inline-start: 4rem;
+  margin: 0;
+  padding-inline-start: 2.5rem;
 }
 
 .lines li {
@@ -182,7 +183,7 @@ main:has(.review) {
 }
 
 .cv .lines {
-  padding-inline-start: 2.5rem;
+  margin-top: 0.5rem;
 }
 
 .requirement {

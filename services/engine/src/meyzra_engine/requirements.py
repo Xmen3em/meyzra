@@ -17,12 +17,14 @@ _LINE_START = re.compile(rf"^(?:[{BULLET_SIGNS}·*–—-]\s*(?=\S)|\(?\d{{1,2}}
 SHORTEST_WRAPPED_LINE = 40
 _NEXT_BULLET = re.compile(rf"\s*[{BULLET_SIGNS}]\s*")
 
-_SENTENCE_END = re.compile(r"[.!?…]+[\"'”’)\]]*\s+")
+# The look behind keeps a long row of marks from being searched again from each of its marks.
+_SENTENCE_END = re.compile(r"(?<![.!?…])[.!?…]+[\"'”’)\]]*\s+")
 _ABBREVIATION = re.compile(
     r"(?:\b(?:e\.g|i\.e|incl|approx|min|max|vs|dr|mr|mrs|ms|prof|sr|jr|st|no|dept|ltd|inc"
     r"|resp|excl|ca)|(?:^|[\s.(])[^\W\d_])\.$",
     re.IGNORECASE,
 )
+LONGEST_ABBREVIATION = 10
 
 _HEADINGS = re.compile(
     r"""(?:about\s+(?:us|you|the\s+(?:role|job|team|company|position)))
@@ -79,11 +81,11 @@ def _sentences(text: str) -> list[str]:
     sentences = []
     start = 0
     for end in _SENTENCE_END.finditer(text):
-        sentence = text[start : end.end()].strip()
+        last_word = text[max(0, end.end() - LONGEST_ABBREVIATION) : end.end()].rstrip()
         # A small letter after the dot means that the sentence goes on.
-        if text[end.end() : end.end() + 1].islower() or _ABBREVIATION.search(sentence):
+        if text[end.end() : end.end() + 1].islower() or _ABBREVIATION.search(last_word):
             continue
-        sentences.append(sentence)
+        sentences.append(text[start : end.end()].strip())
         start = end.end()
     return [*sentences, text[start:].strip()]
 

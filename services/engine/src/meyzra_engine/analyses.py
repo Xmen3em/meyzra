@@ -15,6 +15,8 @@ from meyzra_engine.embedding import EmbeddingModel, Vector, closeness
 from meyzra_engine.requirements import split_into_requirements
 
 RELATED_LINES = 5
+# About 7 seconds. 200 requirements and 10,000 CV lines are still allowed.
+MOST_COMPARISONS = 2_000_000
 
 # Without a language model there is no evidence, so no other coverage can even be expressed.
 Coverage = Literal["unknown"]
@@ -62,6 +64,11 @@ def analyse_by_similarity(
     found = split_into_requirements(job.lines)
     if not found:
         raise AnalysisError("No requirements were found in this job description.")
+
+    if len(found) * len(cv.lines) > MOST_COMPARISONS:
+        raise AnalysisError(
+            "These documents have too many lines to compare. Add a shorter version of one of them."
+        )
 
     cv_lines = [
         (line, vector)

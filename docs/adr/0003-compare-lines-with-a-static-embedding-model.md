@@ -37,12 +37,13 @@ Both sets of test cases were written for this decision, before any model was run
 
 ## Checks
 
-- Our vectors matched model2vec's on 156 lines: every CV line and requirement of the first set, plus lines with accents, symbols, emoji and other alphabets. The exception was a line that contains the model's own markers, such as `[UNK]`. Of 3,000 random strings of rare characters, 55 also differed.
-- 40 requirements and 60 CV lines take 0.1 s, and 400 requirements and 4,500 CV lines take 6 s. The engine used 91 to 124 MB of memory. This was on Linux, on the development laptop.
+- Our vectors matched model2vec's on 155 of 156 lines: every CV line and requirement of the first set, and others with accents, symbols, emoji and other alphabets. The one that differed contains the model's own markers, such as `[UNK]`.
+- We also tried 84,067 characters one by one, and 620 gave another result. They are marks and signs from recent versions of Unicode, almost all in rare scripts, which the two programs class differently. The set can change with the Python version.
+- 40 requirements and 60 CV lines take 0.1 s, and 400 requirements and 4,500 CV lines take 6 s. The engine used 91 to 124 MB of memory. This was on Linux with Python 3.14, on the development laptop.
 
 ## Consequences
 
-- An analysis is fast enough to be a single request, without progress or a way to cancel. That changes once a language model takes part.
+- An analysis is fast enough to be a single request, without progress or a way to cancel. To keep it so, the engine refuses more than 2 million comparisons of a requirement with a CV line, far beyond any real pair of documents. That changes once a language model takes part.
 - The engine downloads two files from a fixed commit on Hugging Face, only after the person agrees. It checks both against checksums in the code, after the download and again when it first uses them. Its request says `meyzra-engine` and nothing about the person or their documents. Hugging Face still sees their IP address.
 - A static model ignores the order of words, so "no experience with SQL" is close to "experience with SQL". That is one more reason to call these lines related, and never evidence.
 - The model only knows English well.

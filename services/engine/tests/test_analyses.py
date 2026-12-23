@@ -266,3 +266,24 @@ def test_an_analysis_needs_one_cv_and_one_job_description(analyst: httpx.Client)
     assert status(cv["id"], "no-such-document") == 404
     assert status("no-such-document", job["id"]) == 404
     assert analyst.get("/analyses").json() == before
+
+
+@pytest.mark.parametrize(
+    "job_text",
+    [
+        pytest.param("A. B. " * 49_000, id="initials"),
+        pytest.param("Python" + "!" * 290_000, id="punctuation"),
+    ],
+)
+def test_an_endless_line_is_split_in_time(analyst: httpx.Client, job_text: str):
+    # The client gives up after 5 seconds.
+    assert len(requirements_of(analyst, job_text)) == 1
+
+
+def test_documents_with_too_many_lines_to_compare_are_refused(analyst: httpx.Client):
+    cv, job = paste(analyst, "ab\n" * 90_000), paste(analyst, "- ab\n" * 50_000, kind="job")
+
+    refusal = analyst.post("/analyses", json={"cv_id": cv["id"], "job_id": job["id"]}, timeout=20)
+
+    assert refusal.status_code == 422
+    assert "too many lines" in refusal.json()["detail"]

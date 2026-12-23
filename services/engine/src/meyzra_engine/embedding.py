@@ -10,8 +10,11 @@ import string
 import unicodedata
 from array import array
 from collections.abc import Iterator
+from itertools import islice
 
 LONGEST_WORD = 100
+# The model's own limit. The rest of a longer text is left out.
+MOST_PIECES = 8192
 PUNCTUATION = frozenset(string.punctuation)
 # Chinese characters, which are words of their own.
 IDEOGRAPHS = (
@@ -39,7 +42,8 @@ class EmbeddingModel:
 
     def embed(self, text: str) -> Vector | None:
         """A vector of length 1, or None if the model knows nothing in the text."""
-        rows = [self._row(piece) for word in _words(text) for piece in self._split(word)]
+        pieces = (piece for word in _words(text) for piece in self._split(word))
+        rows = [self._row(piece) for piece in islice(pieces, MOST_PIECES)]
         if not rows:
             return None
         total = [math.fsum(column) for column in zip(*rows, strict=True)]
