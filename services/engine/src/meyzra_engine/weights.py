@@ -11,6 +11,7 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import BaseModel
 
@@ -64,6 +65,7 @@ class DownloadError(Exception):
 class EmbeddingModelStatus(BaseModel):
     name: str
     license: str
+    host: str
     size_bytes: int
     state: Literal["missing", "downloading", "ready"]
     downloaded_bytes: int
@@ -88,6 +90,7 @@ class EmbeddingWeights:
             return EmbeddingModelStatus(
                 name=MODEL_NAME,
                 license=MODEL_LICENSE,
+                host=urlsplit(self._source).hostname or "",
                 size_bytes=size,
                 state="downloading" if self._is_downloading else state,
                 downloaded_bytes=size if is_ready else self._downloaded,

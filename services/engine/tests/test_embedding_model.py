@@ -79,6 +79,7 @@ def test_nothing_is_downloaded_before_the_person_agrees(new_client: httpx.Client
     assert status == {
         "name": "blink-8M",
         "license": "MIT",
+        "host": "127.0.0.1",
         "size_bytes": SIZE,
         "state": "missing",
         "downloaded_bytes": 0,
