@@ -180,7 +180,7 @@ fn hide_console(command: &mut Command) {
 #[cfg(not(windows))]
 fn hide_console(_: &mut Command) {}
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -190,18 +190,30 @@ mod tests {
 
     #[test]
     fn a_missing_engine_file_is_named_in_the_error() {
-        let error = start_error(Command::new(r"\\?\C:\no-such-engine.exe"));
+        let (given, shown) = if cfg!(windows) {
+            (r"\\?\C:\no-such-engine.exe", r"C:\no-such-engine.exe")
+        } else {
+            ("/no-such-engine", "/no-such-engine")
+        };
+
+        let error = start_error(Command::new(given));
 
         assert!(
-            error.starts_with(r"The engine at C:\no-such-engine.exe couldn't be started"),
+            error.starts_with(&format!("The engine at {shown} couldn't be started")),
             "{error}"
         );
     }
 
     #[test]
     fn an_engine_that_stops_while_starting_reports_its_last_message() {
-        let mut command = Command::new("cmd");
-        command.args(["/C", "echo first 1>&2 & echo port in use 1>&2 & exit 1"]);
+        let mut command;
+        if cfg!(windows) {
+            command = Command::new("cmd");
+            command.args(["/C", "echo first 1>&2 & echo port in use 1>&2 & exit 1"]);
+        } else {
+            command = Command::new("sh");
+            command.args(["-c", "echo first >&2; echo port in use >&2; exit 1"]);
+        }
 
         let error = start_error(command);
 

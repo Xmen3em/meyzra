@@ -1,0 +1,66 @@
+# Pushing a tag such as v0.1.0 builds the installers and puts them in a draft release. Nobody else
+# sees the draft until a maintainer publishes it. CONTRIBUTING.md has the steps.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  version:
+    name: Check the version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node apps/desktop/scripts/check-version.mjs "$GITHUB_REF_NAME"
+
+  installers:
+    name: Installers
+    needs: version
+    uses: ./.github/workflows/installers.yml
+
+  draft:
+    name: Draft release
+    needs: installers
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installers-*
+          path: installers
+          merge-multiple: true
+      - name: Write the checksums
+        shell: bash # Unlike the default, this also fails when a command before a pipe fails.
+        working-directory: installers
+        run: |
+          for kind in '*-setup.exe' '*_aarch64.dmg' '*_x64.dmg' '*.deb' '*.rpm'; do
+            compgen -G "$kind" || { echo "No installer matches $kind"; exit 1; }
+          done
+          sha256sum -- * | tee ../SHA256SUMS.txt
+          mv ../SHA256SUMS.txt .
+      # This only ever adds a new draft, so running it again can't change files that people have
+      # already downloaded.
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "$GITHUB_REF_NAME" installers/*
+          --draft --verify-tag
+          --title "Meyzra ${GITHUB_REF_NAME#v}"
+          --notes-file .github/release-notes.md
+          --generate-notes

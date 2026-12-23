@@ -1,0 +1,23 @@
+name: Set up the desktop build
+description: Installs what is needed to package the engine and build the desktop shell.
+
+runs:
+  using: composite
+  steps:
+    - if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --yes build-essential pkg-config libwebkit2gtk-4.1-dev librsvg2-dev
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 24
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+    # A release is built from scratch, so that a damaged cache can't end up in an installer.
+    - if: github.ref_type != 'tag'
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      with:
+        workspaces: apps/desktop/src-tauri
+    - shell: bash
+      working-directory: apps/desktop
+      run: npm ci

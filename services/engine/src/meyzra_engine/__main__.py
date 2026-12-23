@@ -1,5 +1,6 @@
 """Starts the engine. The desktop shell passes its settings through the environment."""
 
+import contextlib
 import os
 import socket
 import sys
@@ -11,6 +12,7 @@ import psutil
 
 LOOPBACK = "127.0.0.1"
 HIGHEST_PORT = 65535
+ZOMBIE_CHECK_SECONDS = 0.5
 
 
 class StartError(Exception):
@@ -84,7 +86,12 @@ def _exit_with_app(app: psutil.Process) -> None:
     so running requests are cut off.
     """
     try:
-        app.wait()
+        # Outside Windows, an app that has ended keeps its process ID until its parent collects it,
+        # and wait() alone would go on waiting for that.
+        while app.status() != psutil.STATUS_ZOMBIE:
+            with contextlib.suppress(psutil.TimeoutExpired):
+                app.wait(timeout=ZOMBIE_CHECK_SECONDS)
+                break
     finally:
         os._exit(0)
 
