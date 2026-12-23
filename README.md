@@ -26,30 +26,9 @@ Windows comes first. macOS and Linux builds are planned as community-tested.
 
 ## Development
 
-The app has two parts: `apps/desktop` (the Tauri shell and React interface) and `services/engine` (the Python engine). You need Node 24, Rust with the MSVC build tools, and [uv](https://docs.astral.sh/uv/).
+The app has two parts: `apps/desktop` (the Tauri shell and React interface) and `services/engine` (the Python engine). [CONTRIBUTING.md](CONTRIBUTING.md) explains how to set up your computer, run the app, test a change and build the installers.
 
-Test the engine:
-
-```shell
-cd services/engine
-uv run pytest
-```
-
-To run the same tests against a packaged engine, set `MEYZRA_ENGINE_COMMAND` to its path.
-
-Test the interface and build the Windows installer:
-
-```shell
-cd apps/desktop
-npm ci
-npm test
-npm run build:engine
-npx tauri build
-```
-
-The installer is written to `apps/desktop/src-tauri/target/release/bundle/nsis`.
-
-Windows' Smart App Control blocks parts of this build, because freshly built programs are unsigned. If it is on, build inside [Windows Sandbox](https://learn.microsoft.com/windows/security/application-security/application-isolation/windows-sandbox/) or on another machine.
+Please report security problems [privately](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
