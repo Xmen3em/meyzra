@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
 import { fetch } from "@tauri-apps/plugin-http";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
@@ -52,8 +52,11 @@ test("shows what went wrong when the engine does not start", async () => {
 });
 
 test("connects after a retry, which asks the shell for a new engine", async () => {
+  // Like the shell, it returns the running engine without a restart, once there is one.
+  let isRunning = false;
   startEngine = (restart) => {
-    if (!restart) throw "The engine file is missing.";
+    if (!restart && !isRunning) throw "The engine file is missing.";
+    isRunning = true;
     return { port: 50123, token };
   };
   render(<App />);
@@ -61,6 +64,7 @@ test("connects after a retry, which asks the shell for a new engine", async () =
   fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
 
   expect(await screen.findByText("Engine connected")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("Loading your documents…")).toBeNull());
   expect(screen.queryByText("The engine file is missing.")).toBeNull();
 });
 
