@@ -1,6 +1,9 @@
 """Starts the real engine as a separate process, the way the desktop shell does.
 
 Set MEYZRA_ENGINE_COMMAND to the path of a packaged engine to run the same tests against it.
+
+Analyses use the real embedding model. The first run downloads it through the engine, about 31 MB,
+and later runs reuse it from MODEL_FOLDER.
 """
 
 import contextlib
@@ -20,6 +23,9 @@ import psutil
 import pytest
 
 START_TIMEOUT_SECONDS = 30
+DOWNLOAD_TIMEOUT_SECONDS = 180
+
+MODEL_FOLDER = Path(__file__).parent.parent / ".embedding-model"
 
 # Every engine gets its own folder in here, so that no test touches real documents.
 DATA_FOLDERS = tempfile.TemporaryDirectory(prefix="meyzra-tests-", ignore_cleanup_errors=True)
@@ -83,8 +89,10 @@ class Engine:
 
 
 @contextlib.contextmanager
-def running_engine(app_pid: int | None = None, data_folder: Path | None = None) -> Iterator[Engine]:
-    environment = engine_environment(MEYZRA_APP_PID=str(app_pid or os.getpid()))
+def running_engine(
+    app_pid: int | None = None, data_folder: Path | None = None, **overrides: str
+) -> Iterator[Engine]:
+    environment = engine_environment(MEYZRA_APP_PID=str(app_pid or os.getpid()), **overrides)
     if data_folder:
         environment["MEYZRA_DATA_FOLDER"] = str(data_folder)
     engine = Engine(
@@ -123,3 +131,37 @@ def paste(client: httpx.Client, text: str, kind: str = "cv", **fields: str) -> d
 
 def texts(document: dict) -> list[str]:
     return [line["text"] for line in document["lines"]]
+
+
+def wait_for_download(client: httpx.Client) -> dict:
+    """The status of the embedding model once its download has ended, whether well or badly."""
+    deadline = time.monotonic() + DOWNLOAD_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        status = client.get("/embedding-model").json()
+        if status["state"] != "downloading":
+            return status
+        time.sleep(0.05)
+    pytest.fail(f"The download did not end within {DOWNLOAD_TIMEOUT_SECONDS} seconds")
+
+
+@pytest.fixture(scope="session")
+def model_folder() -> Path:
+    """The real embedding model, downloaded by the engine from the real address if needed."""
+    with running_engine(MEYZRA_MODEL_FOLDER=str(MODEL_FOLDER)) as engine, engine.client() as client:
+        client.post("/embedding-model/download")
+        status = wait_for_download(client)
+        assert status["state"] == "ready", status["problem"]
+    return MODEL_FOLDER
+
+
+@pytest.fixture(scope="module")
+def analyst(model_folder: Path) -> Iterator[httpx.Client]:
+    """A client of an engine that has the embedding model."""
+    with running_engine(MEYZRA_MODEL_FOLDER=str(model_folder)) as engine, engine.client() as client:
+        yield client
+
+
+def analyse(client: httpx.Client, cv: dict, job: dict) -> dict:
+    response = client.post("/analyses", json={"cv_id": cv["id"], "job_id": job["id"]})
+    assert response.status_code == 201, response.text
+    return response.json()

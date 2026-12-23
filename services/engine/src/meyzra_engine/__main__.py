@@ -29,6 +29,8 @@ class Settings:
     port: int
     app_pid: int
     data_folder: Path
+    model_folder: Path
+    model_source: str | None
 
     @classmethod
     def take_from_environment(cls) -> "Settings":
@@ -49,6 +51,11 @@ class Settings:
             port=port,
             app_pid=_positive_number("MEYZRA_APP_PID"),
             data_folder=Path(data_folder),
+            # Only tests set these two. The checksums are fixed, so they can't bring another model.
+            model_folder=Path(
+                os.environ.get("MEYZRA_MODEL_FOLDER") or Path(data_folder) / "embedding-model"
+            ),
+            model_source=os.environ.get("MEYZRA_MODEL_SOURCE") or None,
         )
 
 
@@ -106,12 +113,14 @@ def run() -> None:
 
     from meyzra_engine.api import create_api
     from meyzra_engine.store import Store, StoreError
+    from meyzra_engine.weights import SOURCE, EmbeddingWeights
 
     try:
         store = Store(settings.data_folder)
     except StoreError as error:
         raise StartError(str(error)) from error
-    api = create_api(settings.token, store)
+    weights = EmbeddingWeights(settings.model_folder, settings.model_source or SOURCE)
+    api = create_api(settings.token, store, weights)
     listener = _listen_on_loopback(settings.port)
     config = uvicorn.Config(api, log_level="warning", access_log=False)
     uvicorn.Server(config).run(sockets=[listener])

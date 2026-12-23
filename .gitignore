@@ -33,3 +33,6 @@ apps/desktop/src-tauri/binaries/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# The embedding model that the engine tests download
+services/engine/.embedding-model/
