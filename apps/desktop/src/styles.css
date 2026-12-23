@@ -4,6 +4,8 @@
   --muted: light-dark(#566173, #a3aebd);
   --page: light-dark(#f6f7f9, #14181e);
   --panel: light-dark(#ffffff, #1d232b);
+  --border: light-dark(#c9d0d9, #465160);
+  --link: light-dark(#0b57a4, #8ab8f0);
   --starting: light-dark(#8a6100, #e2b04a);
   --connected: light-dark(#1a7044, #5cc48d);
   --failed: light-dark(#b3261e, #f28b82);
@@ -19,23 +21,50 @@ body {
 }
 
 main {
-  max-width: 32rem;
+  max-width: 44rem;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
+  padding: 2rem 1.5rem 4rem;
+  overflow-wrap: anywhere;
 }
 
 h1 {
-  margin: 0 0 1.5rem;
+  margin: 0 0 1rem;
   font-size: 1.75rem;
 }
 
 h2 {
+  margin: 1.5rem 0 0;
+  font-size: 1.375rem;
+}
+
+/* It has the focus only to be announced. It isn't a control. */
+h2:focus {
+  outline: none;
+}
+
+h3 {
   margin: 0;
   font-size: 1.125rem;
 }
 
-.engine {
+a {
+  color: var(--link);
+}
+
+.muted {
+  margin: 0;
+  color: var(--muted);
+}
+
+.panel {
+  margin: 1rem 0;
   padding: 1.25rem 1.5rem;
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.engine {
+  padding: 0.5rem 1rem;
   border-inline-start: 4px solid var(--state);
   border-radius: 6px;
   background: var(--panel);
@@ -47,6 +76,9 @@ h2 {
 
 .engine-connected {
   --state: var(--connected);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
 }
 
 .engine-failed {
@@ -54,27 +86,135 @@ h2 {
 }
 
 .engine p {
-  margin: 0.25rem 0 0;
+  margin: 0;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
-button {
+.engine .state {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.shelf {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shelf li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.lines {
+  padding-inline-start: 4rem;
+}
+
+.lines li {
+  padding: 0.125rem 0.5rem;
+  white-space: pre-wrap;
+}
+
+.lines li::marker {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.flagged {
+  margin: 0.25rem 0;
+  border-inline-start: 4px solid var(--starting);
+  background: var(--page);
+}
+
+.flag {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--starting);
+}
+
+.notice,
+.problem {
+  margin: 0.75rem 0;
+  padding: 0.5rem 1rem;
+  border-inline-start: 4px solid var(--starting);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.problem {
+  border-color: var(--failed);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+}
+
+input,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0.25rem 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font: inherit;
+  color: var(--text);
+  background: var(--page);
+}
+
+textarea {
+  resize: vertical;
+}
+
+input[type="file"] {
+  margin-bottom: 0;
+}
+
+button,
+.action {
+  display: inline-block;
   margin-top: 1rem;
   padding: 0.5rem 1rem;
   border: 1px solid currentColor;
   border-radius: 6px;
   font: inherit;
   color: var(--text);
+  text-decoration: none;
   background: transparent;
   cursor: pointer;
 }
 
-button:hover {
+form button {
+  margin-top: 0;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+}
+
+.danger {
+  color: var(--failed);
+}
+
+button:hover,
+.action:hover {
   background: var(--page);
 }
 
-button:focus-visible {
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:is(a, button, input, textarea):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }

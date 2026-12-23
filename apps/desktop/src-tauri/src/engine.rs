@@ -50,7 +50,9 @@ pub fn connect_engine(
         }
         engine.stop();
     }
-    let engine = Engine::start(Command::new(engine_path(&app)?))?;
+    let mut command = Command::new(engine_path(&app)?);
+    command.env("MEYZRA_DATA_FOLDER", data_folder(&app)?);
+    let engine = Engine::start(command)?;
     Ok(slot.insert(engine).connection.clone())
 }
 
@@ -62,6 +64,14 @@ fn engine_path(app: &AppHandle) -> Result<PathBuf, String> {
         .map_err(|error| format!("Meyzra couldn't find its own folder: {error}"))?;
     let file = format!("meyzra-engine{}", std::env::consts::EXE_SUFFIX);
     Ok(resources.join("engine").join(file))
+}
+
+/// Where the engine keeps documents: this user's own app data, apart from the installed program.
+/// It is the local folder, not the roaming one, so that a CV isn't copied to other computers.
+fn data_folder(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path()
+        .app_local_data_dir()
+        .map_err(|error| format!("Meyzra couldn't find a folder for your documents: {error}"))
 }
 
 impl Engine {

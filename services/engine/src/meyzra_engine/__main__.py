@@ -6,6 +6,7 @@ import socket
 import sys
 import threading
 from dataclasses import dataclass
+from pathlib import Path
 
 import psutil
 
@@ -27,6 +28,7 @@ class Settings:
     token: str
     port: int
     app_pid: int
+    data_folder: Path
 
     @classmethod
     def take_from_environment(cls) -> "Settings":
@@ -37,7 +39,17 @@ class Settings:
         port = _positive_number("MEYZRA_ENGINE_PORT")
         if port > HIGHEST_PORT:
             raise SettingsError(f"MEYZRA_ENGINE_PORT must be at most {HIGHEST_PORT}.")
-        return cls(token=token, port=port, app_pid=_positive_number("MEYZRA_APP_PID"))
+        data_folder = os.environ.get("MEYZRA_DATA_FOLDER", "").strip()
+        if not data_folder:
+            raise SettingsError(
+                "MEYZRA_DATA_FOLDER is not set. The engine needs a folder for documents."
+            )
+        return cls(
+            token=token,
+            port=port,
+            app_pid=_positive_number("MEYZRA_APP_PID"),
+            data_folder=Path(data_folder),
+        )
 
 
 def _positive_number(variable: str) -> int:
@@ -93,9 +105,15 @@ def run() -> None:
     import uvicorn
 
     from meyzra_engine.api import create_api
+    from meyzra_engine.store import Store, StoreError
 
+    try:
+        store = Store(settings.data_folder)
+    except StoreError as error:
+        raise StartError(str(error)) from error
+    api = create_api(settings.token, store)
     listener = _listen_on_loopback(settings.port)
-    config = uvicorn.Config(create_api(settings.token), log_level="warning", access_log=False)
+    config = uvicorn.Config(api, log_level="warning", access_log=False)
     uvicorn.Server(config).run(sockets=[listener])
 
 
