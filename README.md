@@ -13,12 +13,15 @@ You add your CV and paste a job description. Small AI models running on your own
 - You accept, edit or dismiss each item.
 - There is no overall score and no hiring prediction.
 
+Without an AI model, the app still shows which lines of your CV are most similar to each requirement. It calls them related, because similar lines don't prove a match.
+
 ## Privacy
 
 - Models run on your device by default, through Ollama or another local server.
 - You can add your own API key for a cloud provider. The app will show which steps send data off your device.
 - API keys will be kept in your system's keychain.
 - There will be no telemetry.
+- Comparing your CV with a job uses a small model of 31 MB. The app downloads it from Hugging Face once, after you agree, and sends nothing from your documents.
 
 ## Platforms
 
