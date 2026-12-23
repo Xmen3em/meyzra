@@ -73,11 +73,13 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          sudo apt-get install --yes xvfb rpm2cpio cpio ./installers/*.deb
+          set -x
+          sudo apt-get install --yes xvfb libarchive-tools ./installers/*.deb
           echo "APP=/usr/bin/meyzra" >> "$GITHUB_ENV"
           echo "ENGINE=/usr/lib/Meyzra/engine/meyzra-engine" >> "$GITHUB_ENV"
           mkdir from-rpm
-          rpm2cpio installers/*.rpm | (cd from-rpm && cpio --extract --make-directories --quiet)
+          # Not rpm2cpio: it fails on these packages, which lack the old size field it compares with.
+          bsdtar --extract --file installers/*.rpm --directory from-rpm
           diff --recursive /usr/lib/Meyzra from-rpm/usr/lib/Meyzra
           test -x from-rpm/usr/lib/Meyzra/engine/meyzra-engine
 
