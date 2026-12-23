@@ -116,12 +116,18 @@ a {
 
 .lines li {
   padding: 0.125rem 0.5rem;
+  scroll-margin: 1rem;
   white-space: pre-wrap;
 }
 
 .lines li::marker {
   font-variant-numeric: tabular-nums;
   color: var(--muted);
+}
+
+.lines li[aria-current] {
+  outline: 2px solid var(--link);
+  background: var(--page);
 }
 
 .flagged {
@@ -135,6 +141,76 @@ a {
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--starting);
+}
+
+/* The requirements and the CV. The CV stays in view, so that a highlighted line can be seen. */
+main:has(.review) {
+  max-width: 68rem;
+}
+
+.review {
+  display: grid;
+  gap: 0 1.5rem;
+}
+
+.requirements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cv {
+  position: sticky;
+  bottom: 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+  max-height: 40vh;
+  border: 1px solid var(--border);
+}
+
+@media (min-width: 48rem) {
+  .review {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .cv {
+    top: 1rem;
+    bottom: auto;
+    max-height: calc(100vh - 2rem);
+  }
+}
+
+.cv .lines {
+  padding-inline-start: 2.5rem;
+}
+
+.requirement {
+  margin: 0;
+  font-weight: 600;
+}
+
+.related {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.related button {
+  width: 100%;
+  margin-top: 0.5rem;
+  border-color: var(--border);
+  text-align: start;
+}
+
+.related button[aria-pressed="true"] {
+  border-color: var(--link);
+  outline: 1px solid var(--link);
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--link);
 }
 
 .notice,
@@ -156,6 +232,7 @@ label {
 }
 
 input,
+select,
 textarea {
   box-sizing: border-box;
   width: 100%;
@@ -214,7 +291,7 @@ button:disabled {
   cursor: default;
 }
 
-:is(a, button, input, textarea):focus-visible {
+:is(a, button, input, select, textarea, [tabindex="0"]):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }

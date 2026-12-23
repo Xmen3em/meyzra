@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { type AnalysisSummary, listAnalyses } from "../analyses";
 import { deleteDocument, type Document, readDocument } from "../documents";
-import { reasonOf } from "../engine";
 import { goTo, libraryLink } from "../route";
 import {
   BackLink,
   count,
+  DeleteButton,
   formatDate,
   KIND_NAMES,
+  Lines,
   Problem,
   ScreenTitle,
   useLoaded,
@@ -47,59 +48,46 @@ function Contents({ document }: { document: Document }) {
           {count(hidden, "hidden character")} {hidden === 1 ? "was" : "were"} removed.
         </p>
       )}
-      <ol className="lines panel" aria-label="Lines">
-        {document.lines.map((line) => (
-          <li key={line.id} className={line.instruction_like ? "flagged" : undefined}>
-            {line.text}
-            {line.instruction_like && (
-              <span className="flag">Looks like an instruction to an AI</span>
-            )}
-          </li>
-        ))}
-      </ol>
+      <div className="panel">
+        <Lines lines={document.lines} />
+      </div>
       <DeleteDocument document={document} />
     </>
   );
 }
 
 function DeleteDocument({ document }: { document: Document }) {
-  const [step, setStep] = useState<"idle" | "confirming" | "deleting">("idle");
-  const [problem, setProblem] = useState<string>();
-
-  async function confirm() {
-    setStep("deleting");
-    try {
-      await deleteDocument(document.id);
-      goTo(libraryLink);
-    } catch (error) {
-      setProblem(reasonOf(error));
-      setStep("idle");
-    }
-  }
-
-  if (step === "idle") {
-    return (
-      <>
-        {problem && <Problem reason={problem} />}
-        <button type="button" onClick={() => setStep("confirming")}>
-          Delete
-        </button>
-      </>
-    );
-  }
+  const kind = KIND_NAMES[document.kind];
   return (
-    <div role="group" aria-labelledby="delete-question" className="panel">
-      <p id="delete-question">
-        Delete this {KIND_NAMES[document.kind]} from this device? You can't undo this.
+    <DeleteButton
+      thing={kind}
+      prepare={async () =>
+        (await listAnalyses()).filter(({ cv, job }) => [cv.id, job.id].includes(document.id))
+      }
+      consequence={(analyses) => analyses.length > 0 && <LostAnalyses analyses={analyses} />}
+      remove={async (analyses) => {
+        await deleteDocument(document.id, analyses.length > 0);
+        goTo(libraryLink);
+      }}
+    />
+  );
+}
+
+function LostAnalyses({ analyses }: { analyses: AnalysisSummary[] }) {
+  return (
+    <>
+      <p>
+        {analyses.length === 1
+          ? "1 analysis uses it and will be deleted too:"
+          : `${count(analyses.length, "analysis", "analyses")} use it and will be deleted too:`}
       </p>
-      <div className="buttons">
-        <button type="button" autoFocus onClick={() => setStep("idle")}>
-          Keep it
-        </button>
-        <button type="button" className="danger" disabled={step === "deleting"} onClick={confirm}>
-          Delete this {KIND_NAMES[document.kind]}
-        </button>
-      </div>
-    </div>
+      <ul>
+        {analyses.map(({ id, cv, job, created_at }) => (
+          <li key={id}>
+            {job.name}, compared with {cv.name} on {formatDate(created_at)}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

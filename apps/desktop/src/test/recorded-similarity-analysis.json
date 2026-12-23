@@ -1,0 +1,213 @@
+{
+  "analysis": {
+    "id": "recorded-analysis",
+    "mode": "similarity",
+    "created_at": "2026-12-24T09:05:00Z",
+    "cv": {
+      "id": "recorded-cv",
+      "name": "Robin Sample.pdf"
+    },
+    "job": {
+      "id": "recorded-job",
+      "name": "Data Engineer, Sample Parcels"
+    },
+    "requirement_count": 8,
+    "embedding_model": "blink-8M",
+    "requirements": [
+      {
+        "id": "R1",
+        "line_id": "L2",
+        "text": "Build data pipelines in Python and Airflow",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L5",
+          "L2",
+          "L13",
+          "L3",
+          "L4"
+        ]
+      },
+      {
+        "id": "R2",
+        "line_id": "L3",
+        "text": "Coach less experienced team members",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L8",
+          "L9",
+          "L7",
+          "L4",
+          "L11"
+        ]
+      },
+      {
+        "id": "R3",
+        "line_id": "L4",
+        "text": "Explain your findings to senior managers",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L9",
+          "L11",
+          "L12",
+          "L8",
+          "L7"
+        ]
+      },
+      {
+        "id": "R4",
+        "line_id": "L6",
+        "text": "Strong SQL.",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L13",
+          "L10",
+          "L15",
+          "L3",
+          "L6"
+        ]
+      },
+      {
+        "id": "R5",
+        "line_id": "L6",
+        "text": "Experience with dbt is a plus.",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L14",
+          "L10",
+          "L13",
+          "L3",
+          "L8"
+        ]
+      },
+      {
+        "id": "R6",
+        "line_id": "L7",
+        "text": "A degree in a quantitative subject",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L12",
+          "L2",
+          "L4",
+          "L9",
+          "L10"
+        ]
+      },
+      {
+        "id": "R7",
+        "line_id": "L8",
+        "text": "French at working level",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L15",
+          "L10",
+          "L13",
+          "L2",
+          "L14"
+        ]
+      },
+      {
+        "id": "R8",
+        "line_id": "L9",
+        "text": "A clean driving licence",
+        "coverage": "unknown",
+        "related_line_ids": [
+          "L3",
+          "L10",
+          "L8",
+          "L11",
+          "L4"
+        ]
+      }
+    ]
+  },
+  "cv": {
+    "id": "recorded-cv",
+    "kind": "cv",
+    "name": "Robin Sample.pdf",
+    "added_at": "2026-12-24T09:00:00Z",
+    "line_count": 16,
+    "hidden_characters_removed": 0,
+    "lines": [
+      {
+        "id": "L1",
+        "text": "Robin Sample",
+        "instruction_like": false
+      },
+      {
+        "id": "L2",
+        "text": "Data Engineer",
+        "instruction_like": false
+      },
+      {
+        "id": "L3",
+        "text": "Engineer who turns messy operational data into tables that people trust.",
+        "instruction_like": false
+      },
+      {
+        "id": "L4",
+        "text": "Data Engineer, Example Freight Ltd, 2022 to present",
+        "instruction_like": false
+      },
+      {
+        "id": "L5",
+        "text": "Built ETL pipelines in Python and Airflow that load 40 sources every night.",
+        "instruction_like": false
+      },
+      {
+        "id": "L6",
+        "text": "Cut warehouse costs by 30% by rewriting the ten slowest queries.",
+        "instruction_like": false
+      },
+      {
+        "id": "L7",
+        "text": "Mentored two junior colleagues through their first year.",
+        "instruction_like": false
+      },
+      {
+        "id": "L8",
+        "text": "Present monthly results to the operations directors.",
+        "instruction_like": false
+      },
+      {
+        "id": "L9",
+        "text": "Junior Analyst, Sample Retail Group, 2019 to 2022",
+        "instruction_like": false
+      },
+      {
+        "id": "L10",
+        "text": "Wrote SQL reports on stock levels for 120 shops.",
+        "instruction_like": false
+      },
+      {
+        "id": "L11",
+        "text": "Made Power BI dashboards that replaced weekly spreadsheets.",
+        "instruction_like": false
+      },
+      {
+        "id": "L12",
+        "text": "BSc Mathematics, University of Exampleton, 2019",
+        "instruction_like": false
+      },
+      {
+        "id": "L13",
+        "text": "Languages: Python, SQL, a little Scala",
+        "instruction_like": false
+      },
+      {
+        "id": "L14",
+        "text": "Tools: dbt, Git, Terraform, Kafka",
+        "instruction_like": false
+      },
+      {
+        "id": "L15",
+        "text": "Spoken languages: English, French (B2)",
+        "instruction_like": false
+      },
+      {
+        "id": "L16",
+        "text": "Long-distance running and baking bread",
+        "instruction_like": false
+      }
+    ]
+  }
+}

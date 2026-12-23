@@ -28,8 +28,9 @@ export const listDocuments = () => askEngine<DocumentSummary[]>("/documents");
 
 export const readDocument = (id: string) => askEngine<Document>(documentPath(id));
 
-export const deleteDocument = (id: string) =>
-  askEngine<void>(documentPath(id), { method: "DELETE" });
+/** The engine refuses if analyses use the document, unless they may be deleted with it. */
+export const deleteDocument = (id: string, withAnalyses: boolean) =>
+  askEngine<void>(`${documentPath(id)}?with_analyses=${withAnalyses}`, { method: "DELETE" });
 
 export const addPastedText = (kind: Kind, text: string, name: string) =>
   askEngine<Document>("/documents", { method: "POST", body: { kind, text, name } });

@@ -1,90 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { clearMocks, mockIPC } from "@tauri-apps/api/mocks";
-import { fetch } from "@tauri-apps/plugin-http";
+import { clearMocks } from "@tauri-apps/api/mocks";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
-import type { Document, Kind } from "./documents";
+import { engine, scanMessage, startStandInEngine, store } from "./test/stand-in-engine";
 
-// The two outer edges: the shell's commands, and the HTTP requests to the engine.
 vi.mock("@tauri-apps/plugin-http", () => ({ fetch: vi.fn() }));
 
-const token = "a".repeat(64);
-const address = "http://127.0.0.1:50123";
-const scanMessage = "This file has no readable text. Paste your CV text instead.";
-
-/** What the stand-in engine has stored, newest first, as the real one lists it. */
-let stored: Document[];
-let requests: { method: string; path: string; body: unknown }[];
-
-function store(kind: Kind, name: string, lines: string[], extra: Partial<Document> = {}): Document {
-  const document: Document = {
-    id: `document-${stored.length + 1}`,
-    kind,
-    name,
-    added_at: "2026-12-23T09:30:00Z",
-    line_count: lines.length,
-    hidden_characters_removed: 0,
-    lines: lines.map((text, index) => ({
-      id: `L${index + 1}`,
-      text,
-      instruction_like: text.startsWith("Ignore"),
-    })),
-    ...extra,
-  };
-  stored.unshift(document);
-  return document;
-}
-
-function answer(method: string, url: URL, body: unknown): Response {
-  if (url.pathname === "/health") return Response.json({ status: "ok", version: "9.8.7" });
-  if (url.pathname === "/documents" && method === "GET") {
-    return Response.json(stored.map(({ lines, hidden_characters_removed, ...summary }) => summary));
-  }
-  if (url.pathname === "/documents" && method === "POST") {
-    const { kind, text, name } = body as { kind: Kind; text: string; name: string };
-    if (!text.trim()) {
-      return Response.json({ detail: "There is no text to read here." }, { status: 422 });
-    }
-    const lines = text.split("\n");
-    return Response.json(store(kind, name || lines[0], lines), { status: 201 });
-  }
-  if (url.pathname === "/documents/cv-file" && method === "POST") {
-    const content = new TextDecoder().decode(body as ArrayBuffer);
-    if (content === "scan") return Response.json({ detail: scanMessage }, { status: 422 });
-    return Response.json(store("cv", url.searchParams.get("name") ?? "", [content]), {
-      status: 201,
-    });
-  }
-  const found = stored.find((document) => url.pathname === `/documents/${document.id}`);
-  if (!found) return Response.json({ detail: "This document no longer exists." }, { status: 404 });
-  if (method === "DELETE") {
-    stored = stored.filter((document) => document !== found);
-    return new Response(null, { status: 204 });
-  }
-  return Response.json(found);
-}
-
-beforeEach(() => {
-  stored = [];
-  requests = [];
-  window.location.hash = "";
-  mockIPC((command) => {
-    if (command === "connect_engine") return { port: 50123, token };
-  });
-  vi.mocked(fetch).mockImplementation(async (input, options) => {
-    const request = new Request(input as string, options);
-    const url = new URL(request.url);
-    if (url.origin !== address || request.headers.get("Authorization") !== `Bearer ${token}`) {
-      throw new Error(`Unexpected request to ${request.url}`);
-    }
-    const isJson = request.headers.get("Content-Type") === "application/json";
-    const body = isJson ? await request.json() : await request.arrayBuffer();
-    if (url.pathname !== "/health") {
-      requests.push({ method: request.method, path: url.pathname + url.search, body });
-    }
-    return answer(request.method, url, body);
-  });
-});
+beforeEach(startStandInEngine);
 
 afterEach(() => {
   cleanup();
@@ -141,7 +63,7 @@ test("adds a pasted job description under the given name, with no way to pick a 
   fireEvent.click(screen.getByRole("button", { name: "Add job description" }));
 
   expect(await screen.findByRole("heading", { name: "Example Freight" })).toBeTruthy();
-  expect(stored[0]).toMatchObject({ kind: "job", name: "Example Freight" });
+  expect(engine.documents[0]).toMatchObject({ kind: "job", name: "Example Freight" });
 });
 
 test("a pasted link is sent to the engine as text and never opened", async () => {
@@ -156,10 +78,11 @@ test("a pasted link is sent to the engine as text and never opened", async () =>
   const lines = screen.getByRole("list", { name: "Lines" });
   expect(within(lines).queryByRole("link")).toBeNull();
   // The stand-in engine throws on a request to any other address.
-  expect(requests.map(({ path }) => path)).toEqual([
+  expect(engine.requests.map(({ path }) => path)).toEqual([
     "/documents",
+    "/analyses",
     "/documents",
-    `/documents/${stored[0].id}`,
+    `/documents/${engine.documents[0].id}`,
   ]);
 });
 
@@ -200,7 +123,7 @@ test("a scanned CV shows the engine's message, and the text can be pasted right 
   chooseFile("scan", "scan.pdf");
 
   expect((await screen.findByRole("alert")).textContent).toBe(scanMessage);
-  expect(stored).toEqual([]);
+  expect(engine.documents).toEqual([]);
 
   fireEvent.change(screen.getByLabelText("CV text"), { target: { value: "Robin Sample" } });
   fireEvent.click(screen.getByRole("button", { name: "Add CV" }));
@@ -215,7 +138,7 @@ test("a file over 10 MB is refused without being sent", async () => {
   chooseFile(new Uint8Array(10 * 1024 * 1024 + 1), "large.pdf");
 
   expect((await screen.findByRole("alert")).textContent).toContain("larger than 10 MB");
-  expect(requests.filter(({ method }) => method === "POST")).toEqual([]);
+  expect(engine.requests.filter(({ method }) => method === "POST")).toEqual([]);
 });
 
 test("marks a line that looks like an instruction to an AI in words, and keeps its text", async () => {
@@ -259,13 +182,13 @@ test("deletes a document only after a confirmation, then returns to the list", a
   await openScreen("My CV.pdf");
 
   fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
-  fireEvent.click(screen.getByRole("button", { name: "Keep it" }));
-  expect(stored).toHaveLength(1);
+  fireEvent.click(await screen.findByRole("button", { name: "Keep it" }));
+  expect(engine.documents).toHaveLength(1);
 
   fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-  fireEvent.click(screen.getByRole("button", { name: "Delete this CV" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete this CV" }));
 
-  await waitFor(() => expect(stored).toEqual([]));
+  await waitFor(() => expect(engine.documents).toEqual([]));
   expect(await screen.findByRole("link", { name: "Add a CV" })).toBeTruthy();
   expect(screen.queryByText("My CV.pdf")).toBeNull();
 });
