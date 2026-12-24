@@ -34,7 +34,20 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy src
+      # The tests download the real embedding model if it isn't here. The engine checks it each time.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: services/engine/.embedding-model
+          key: embedding-model-${{ runner.os }}-${{ hashFiles('services/engine/src/meyzra_engine/weights.py') }}
       - run: uv run pytest
+      - name: Analyse with the network off
+        if: runner.os == 'Linux'
+        run: |
+          sudo unshare --net sh -ec '
+            ip link set lo up
+            if curl --silent --max-time 5 https://huggingface.co; then exit 1; fi
+            .venv/bin/python -m pytest -p no:cacheprovider tests/test_analyses.py
+          '
 
   interface:
     name: Interface

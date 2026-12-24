@@ -83,6 +83,8 @@ jobs:
           diff --recursive /usr/lib/Meyzra from-rpm/usr/lib/Meyzra
           test -x from-rpm/usr/lib/Meyzra/engine/meyzra-engine
 
+      # Without a cache, so that every packaged engine downloads the embedding model itself. That
+      # needs the certificates of the system it runs on.
       - name: Test the packaged engine
         shell: bash
         working-directory: services/engine

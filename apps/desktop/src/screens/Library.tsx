@@ -1,43 +1,79 @@
+import { type AnalysisSummary, listAnalyses } from "../analyses";
 import { type DocumentSummary, type Kind, listDocuments } from "../documents";
-import { addLink, documentLink } from "../route";
+import { addLink, analysisLink, documentLink, newAnalysisLink } from "../route";
 import { count, formatDate, KIND_NAMES, Problem, ScreenTitle, useLoaded } from "./shared";
 
 export function Library() {
-  const documents = useLoaded(listDocuments);
+  const stored = useLoaded(() => Promise.all([listDocuments(), listAnalyses()]));
   return (
     <>
       <ScreenTitle>Your documents</ScreenTitle>
       <p className="muted">They are stored on this device only.</p>
-      {documents.name === "loading" && <p>Loading your documents…</p>}
-      {documents.name === "failed" && <Problem reason={documents.reason} />}
-      {documents.name === "ready" && (
-        <>
-          <Shelf title="CVs" kind="cv" documents={documents.value} />
-          <Shelf title="Job descriptions" kind="job" documents={documents.value} />
-        </>
-      )}
+      {stored.name === "loading" && <p>Loading your documents…</p>}
+      {stored.name === "failed" && <Problem reason={stored.reason} />}
+      {stored.name === "ready" && <Shelves documents={stored.value[0]} analyses={stored.value[1]} />}
     </>
   );
 }
 
-function Shelf(props: { title: string; kind: Kind; documents: DocumentSummary[] }) {
-  const documents = props.documents.filter(({ kind }) => kind === props.kind);
+interface ShelvesProps {
+  documents: DocumentSummary[];
+  analyses: AnalysisSummary[];
+}
+
+function Shelves({ documents, analyses }: ShelvesProps) {
+  const shelfOf = (kind: Kind) => ({
+    items: documents
+      .filter((document) => document.kind === kind)
+      .map(({ id, name, line_count, added_at }) => ({
+        link: documentLink(id),
+        name,
+        details: `${count(line_count, "line")}, added ${formatDate(added_at)}`,
+      })),
+    action: { link: addLink(kind), name: `Add a ${KIND_NAMES[kind]}` },
+  });
   return (
-    <section aria-labelledby={`shelf-${props.kind}`} className="panel">
-      <h3 id={`shelf-${props.kind}`}>{props.title}</h3>
-      {documents.length === 0 && <p className="muted">None yet.</p>}
+    <>
+      <Shelf id="cvs" title="CVs" {...shelfOf("cv")} />
+      <Shelf id="jobs" title="Job descriptions" {...shelfOf("job")} />
+      <Shelf
+        id="analyses"
+        title="Analyses"
+        items={analyses.map(({ id, cv, job, requirement_count, created_at }) => ({
+          link: analysisLink(id),
+          name: job.name,
+          details:
+            `Compared with ${cv.name}, ${count(requirement_count, "requirement")}, ` +
+            formatDate(created_at),
+        }))}
+        action={{ link: newAnalysisLink, name: "Run an analysis" }}
+      />
+    </>
+  );
+}
+
+interface ShelfProps {
+  id: string;
+  title: string;
+  items: { link: string; name: string; details: string }[];
+  action: { link: string; name: string };
+}
+
+function Shelf({ id, title, items, action }: ShelfProps) {
+  return (
+    <section aria-labelledby={`shelf-${id}`} className="panel">
+      <h3 id={`shelf-${id}`}>{title}</h3>
+      {items.length === 0 && <p className="muted">None yet.</p>}
       <ul className="shelf">
-        {documents.map((document) => (
-          <li key={document.id}>
-            <a href={documentLink(document.id)}>{document.name}</a>
-            <span className="muted">
-              {count(document.line_count, "line")}, added {formatDate(document.added_at)}
-            </span>
+        {items.map(({ link, name, details }) => (
+          <li key={link}>
+            <a href={link}>{name}</a>
+            <span className="muted">{details}</span>
           </li>
         ))}
       </ul>
-      <a className="action" href={addLink(props.kind)}>
-        Add a {KIND_NAMES[props.kind]}
+      <a className="action" href={action.link}>
+        {action.name}
       </a>
     </section>
   );

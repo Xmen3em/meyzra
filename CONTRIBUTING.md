@@ -58,6 +58,8 @@ uv run mypy src
 uv run pytest
 ```
 
+The first run of the tests downloads the real embedding model, 31 MB, to `services/engine/.embedding-model`.
+
 The interface, from `apps/desktop`:
 
 ```shell

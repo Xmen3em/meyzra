@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { connectToEngine, reasonOf } from "./engine";
 import { useRoute } from "./route";
 import { AddDocument } from "./screens/AddDocument";
+import { AnalysisView } from "./screens/AnalysisView";
 import { DocumentView } from "./screens/DocumentView";
 import { Library } from "./screens/Library";
+import { NewAnalysis } from "./screens/NewAnalysis";
 
 type EngineState =
   | { name: "starting" }
@@ -58,5 +60,7 @@ function Screen() {
   // The keys make each document and each form start afresh, instead of reusing the last one.
   if (route.screen === "add") return <AddDocument key={route.kind} kind={route.kind} />;
   if (route.screen === "document") return <DocumentView key={route.id} id={route.id} />;
+  if (route.screen === "new-analysis") return <NewAnalysis />;
+  if (route.screen === "analysis") return <AnalysisView key={route.id} id={route.id} />;
   return <Library />;
 }
